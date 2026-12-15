@@ -13,6 +13,7 @@ from settings import (
 )
 
 _image_cache = {}
+_POWERUP_BADGE_KEY = ("powerup_badge", 26, 22)
 
 
 def load_frame(name, frame=None, scale=1):
@@ -29,6 +30,19 @@ def load_frame(name, frame=None, scale=1):
         w, h = image.get_size()
         _image_cache[key] = pygame.transform.scale(image, (w * scale, h * scale))
     return _image_cache[key]
+
+
+def get_powerup_badge_surface():
+    """'P' 파워업 캡슐 이미지를 한 번만 만들어 _image_cache 에 저장하고 재사용한다."""
+    if _POWERUP_BADGE_KEY not in _image_cache:
+        surface = pygame.Surface((26, 26), pygame.SRCALPHA)
+        pygame.draw.circle(surface, CYAN, (13, 13), 12)
+        pygame.draw.circle(surface, WHITE, (13, 13), 12, 2)
+        font = pygame.font.Font(None, 22)
+        label = font.render("P", True, (0, 20, 40))
+        surface.blit(label, label.get_rect(center=(13, 14)))
+        _image_cache[_POWERUP_BADGE_KEY] = surface
+    return _image_cache[_POWERUP_BADGE_KEY]
 
 
 class Background:
@@ -127,18 +141,8 @@ class PowerUp(pygame.sprite.Sprite):
 
     def __init__(self, center_pos):
         super().__init__()
-        self.image = self._create_badge_surface()
+        self.image = get_powerup_badge_surface()
         self.rect = self.image.get_rect(center=center_pos)
-
-    def _create_badge_surface(self):
-        """외부 에셋 없이도 선명하게 보이도록 픽셀 스타일 'P' 캡슐 이미지를 만든다."""
-        surface = pygame.Surface((26, 26), pygame.SRCALPHA)
-        pygame.draw.circle(surface, CYAN, (13, 13), 12)
-        pygame.draw.circle(surface, WHITE, (13, 13), 12, 2)
-        font = pygame.font.Font(None, 22)
-        label = font.render("P", True, (0, 20, 40))
-        surface.blit(label, label.get_rect(center=(13, 14)))
-        return surface
 
     def update(self):
         """아래로 떨어지며 화면 아래로 벗어나면 제거된다."""
