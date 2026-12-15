@@ -76,6 +76,10 @@ class Game:
         """일시정지 상태를 전환한다."""
         self.paused = not self.paused
 
+    def is_playing(self):
+        """게임 오버나 일시정지가 아닌 실제 플레이 중 상태인지 반환한다."""
+        return not self.game_over and not self.paused
+
     # ---------------- 입력 ----------------
     def handle_events(self):
         for event in pygame.event.get():
@@ -83,7 +87,7 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
+            elif event.type == SPAWN_ENEMY and self.is_playing():
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
@@ -92,7 +96,7 @@ class Game:
                     self.running = False
                 elif event.key == pygame.K_p and not self.game_over:
                     self.toggle_pause()
-                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused:
+                elif event.key == pygame.K_SPACE and self.is_playing():
                     self.fire()
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
