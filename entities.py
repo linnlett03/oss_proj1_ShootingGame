@@ -9,9 +9,11 @@ from settings import (
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
     PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    POWERUP_SPEED, DOUBLE_SHOT_OFFSET, CYAN, WHITE,
 )
 
 _image_cache = {}
+_POWERUP_BADGE_KEY = ("powerup_badge", 26, 22)
 
 
 def load_frame(name, frame=None, scale=1):
@@ -28,6 +30,19 @@ def load_frame(name, frame=None, scale=1):
         w, h = image.get_size()
         _image_cache[key] = pygame.transform.scale(image, (w * scale, h * scale))
     return _image_cache[key]
+
+
+def get_powerup_badge_surface():
+    """'P' 파워업 캡슐 이미지를 한 번만 만들어 _image_cache 에 저장하고 재사용한다."""
+    if _POWERUP_BADGE_KEY not in _image_cache:
+        surface = pygame.Surface((26, 26), pygame.SRCALPHA)
+        pygame.draw.circle(surface, CYAN, (13, 13), 12)
+        pygame.draw.circle(surface, WHITE, (13, 13), 12, 2)
+        font = pygame.font.Font(None, 22)
+        label = font.render("P", True, (0, 20, 40))
+        surface.blit(label, label.get_rect(center=(13, 14)))
+        _image_cache[_POWERUP_BADGE_KEY] = surface
+    return _image_cache[_POWERUP_BADGE_KEY]
 
 
 class Background:
@@ -84,6 +99,13 @@ class Player(pygame.sprite.Sprite):
         """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
         return Bullet(self.rect.centerx, self.rect.top)
 
+    def shoot_double(self):
+        """더블 샷 상태일 때 좌우로 나란히 나가는 총알 두 개를 돌려준다."""
+        return (
+            Bullet(self.rect.centerx - DOUBLE_SHOT_OFFSET, self.rect.top),
+            Bullet(self.rect.centerx + DOUBLE_SHOT_OFFSET, self.rect.top),
+        )
+
 
 class Bullet(pygame.sprite.Sprite):
     """플레이어가 쏜 총알. 위로 날아간다."""
@@ -112,3 +134,18 @@ class Enemy(pygame.sprite.Sprite):
 
     def update(self):
         self.rect.y += self.speed
+
+
+class PowerUp(pygame.sprite.Sprite):
+    """적 처치 시 일정 확률로 떨어지는 더블 샷 파워업 아이템."""
+
+    def __init__(self, center_pos):
+        super().__init__()
+        self.image = get_powerup_badge_surface()
+        self.rect = self.image.get_rect(center=center_pos)
+
+    def update(self):
+        """아래로 떨어지며 화면 아래로 벗어나면 제거된다."""
+        self.rect.y += POWERUP_SPEED
+        if self.rect.top > HEIGHT:
+            self.kill()
